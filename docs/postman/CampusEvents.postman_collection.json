@@ -1,0 +1,488 @@
+{
+  "info": {
+    "_postman_id": "c7d1a4e2-6b0f-4c3d-9f2a-campusevents001",
+    "name": "CampusEvents API",
+    "description": "Collection Postman complète de l'API CampusEvents (auth, événements, inscriptions, commentaires, favoris, profil, export CSV, upload, Swagger).\n\nVariables de collection :\n- baseUrl : http://localhost:5001/api\n- token : renseigné automatiquement après Login (ou Register)\n- eventId : renseigné par la liste ou la création d'un événement\n- commentId : renseigné par l'ajout d'un commentaire\n\nComptes de démonstration (après `npm run seed`) :\n- etudiant@campusevents.tn / Etudiant123!\n- organisateur@campusevents.tn / Organisateur123!\n- admin@campusevents.tn / Admin123!",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5001/api" },
+    { "key": "token", "value": "" },
+    { "key": "eventId", "value": "" },
+    { "key": "commentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Système",
+      "item": [
+        {
+          "name": "Santé de l'API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Vérifie que l'API répond."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spécification OpenAPI JSON",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/docs/openapi.json",
+            "description": "Documentation OpenAPI 3 (Swagger UI disponible sur {{baseUrl}}/docs/)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Inscription (étudiant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sarra Trabelsi\",\n  \"email\": \"sarra.trabelsi@campusevents.tn\",\n  \"password\": \"Etudiant123!\",\n  \"field\": \"MPGL2\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Crée un compte étudiant (201). 409 si l'email existe déjà, 422 si les données sont invalides (mot de passe : 8 caractères minimum)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion (étudiant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"etudiant@campusevents.tn\",\n  \"password\": \"Etudiant123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Renvoie { token, user } (200) ou 401 si les identifiants sont faux. Enregistre le token dans la variable de collection."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion (organisateur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organisateur@campusevents.tn\",\n  \"password\": \"Organisateur123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Compte organisateur de démonstration (peut publier, modifier et exporter ses événements)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion (administrateur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@campusevents.tn\",\n  \"password\": \"Admin123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Compte administrateur : peut modifier ou supprimer n'importe quel événement (F13)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profil courant (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Renvoie l'utilisateur du JWT. 401 sans jeton ou jeton invalide."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Événements",
+      "item": [
+        {
+          "name": "Lister les événements à venir",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?page=1&limit=9",
+            "description": "Liste paginée des événements publiés à venir, triés par date. Renvoie aussi pagination { page, limit, total, totalPages }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.events && data.events.length > 0 && !pm.collectionVariables.get('eventId')) {",
+                  "    pm.collectionVariables.set('eventId', data.events[0]._id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recherche & filtre par catégorie",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?q=tournoi&category=sport&page=1&limit=9",
+            "description": "Recherche par mot-clé dans le titre (q) et filtre par catégorie (sport, culture, sciences, autre)."
+          }
+        },
+        {
+          "name": "Détail d'un événement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events/{{eventId}}",
+            "description": "Détail complet (organisateur, description, capacité, participants). 404 si absent ou identifiant invalide."
+          }
+        },
+        {
+          "name": "Publier un événement (JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Atelier design thinking\",\n  \"description\": \"Un atelier collaboratif pour découvrir la méthode du design thinking.\",\n  \"club\": \"Club Innovation\",\n  \"category\": \"sciences\",\n  \"date\": \"2026-12-28T17:00:00.000Z\",\n  \"location\": \"Salle C105\",\n  \"capacity\": 25\n}"
+            },
+            "url": "{{baseUrl}}/events",
+            "description": "Publie un événement pour l'utilisateur connecté (201). 422 si les données sont invalides (date future, capacité >= 1, etc.)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('eventId', pm.response.json().event._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publier un événement avec affiche (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Soirée cinéma en plein air", "type": "text" },
+                { "key": "description", "value": "Projection d'un film culte sur grand écran.", "type": "text" },
+                { "key": "club", "value": "Ciné-Club", "type": "text" },
+                { "key": "category", "value": "culture", "type": "text" },
+                { "key": "date", "value": "2026-12-29T19:30:00.000Z", "type": "text" },
+                { "key": "location", "value": "Pelouse derrière la bibliothèque", "type": "text" },
+                { "key": "capacity", "value": "90", "type": "text" },
+                { "key": "image", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/events",
+            "description": "Création avec téléversement d'affiche (Multer). Sélectionnez une image JPG/PNG/WEBP/GIF (5 Mo maximum) dans le champ image."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('eventId', pm.response.json().event._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier un événement",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Atelier design thinking (salle C106)\",\n  \"capacity\": 30\n}"
+            },
+            "url": "{{baseUrl}}/events/{{eventId}}",
+            "description": "Réservé à l'organisateur ou à un admin (403 sinon). 422 si la capacité est inférieure au nombre d'inscrits ou si la date est passée."
+          }
+        },
+        {
+          "name": "Supprimer un événement",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}",
+            "description": "Réservé à l'organisateur ou à un admin. 204 en cas de succès, 403 sinon, 404 si absent."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inscriptions",
+      "item": [
+        {
+          "name": "S'inscrire à un événement",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}/registrations",
+            "description": "Inscription atomique (201). 409 si complet, déjà inscrit, passé ou annulé ; 404 si l'événement n'existe pas."
+          }
+        },
+        {
+          "name": "Se désinscrire",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}/registrations",
+            "description": "Retire l'utilisateur courant des participants (204)."
+          }
+        },
+        {
+          "name": "Mes inscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/me/registrations",
+            "description": "Événements auxquels l'utilisateur connecté est inscrit."
+          }
+        },
+        {
+          "name": "Mes événements organisés",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/me/events",
+            "description": "Événements publiés par l'utilisateur connecté, avec la liste des inscrits (nom, email)."
+          }
+        },
+        {
+          "name": "Exporter les inscrits en CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}/registrations/export",
+            "description": "Export CSV (text/csv, Content-Disposition attachment) réservé à l'organisateur ou à un admin. 403 sinon."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Contenu CSV', () => pm.response.to.have.header('Content-Type', /text\\/csv/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Commentaires",
+      "item": [
+        {
+          "name": "Lister les commentaires",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events/{{eventId}}/comments",
+            "description": "Commentaires d'un événement, du plus récent au plus ancien (public)."
+          }
+        },
+        {
+          "name": "Ajouter un commentaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Très bel événement, hâte d'y participer !\"\n}"
+            },
+            "url": "{{baseUrl}}/events/{{eventId}}/comments",
+            "description": "Ajoute un commentaire (201). 422 si le texte est vide ou dépasse 500 caractères."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('commentId', pm.response.json().comment._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un commentaire",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/comments/{{commentId}}",
+            "description": "Suppression par l'auteur ou un admin (204). 403 sinon."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Favoris & profil",
+      "item": [
+        {
+          "name": "Mes favoris",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/me/favorites",
+            "description": "Événements favoris de l'utilisateur connecté."
+          }
+        },
+        {
+          "name": "Ajouter / retirer un favori",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": "{{baseUrl}}/me/favorites/{{eventId}}",
+            "description": "Bascule le favori : { favorited, favorites, message }."
+          }
+        },
+        {
+          "name": "Mettre à jour le profil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sarra Trabelsi\",\n  \"field\": \"MPGL2\",\n  \"currentPassword\": \"Etudiant123!\",\n  \"password\": \"NouveauPass123!\"\n}"
+            },
+            "url": "{{baseUrl}}/me/profile",
+            "description": "Met à jour le nom, la filière et/ou le mot de passe (8 caractères minimum). currentPassword est vérifié s'il est fourni avec un nouveau mot de passe."
+          }
+        }
+      ]
+    }
+  ]
+}
